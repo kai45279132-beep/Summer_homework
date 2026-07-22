@@ -139,3 +139,4 @@ with open(filename, mode = 'w', newline = '', encoding = 'utf-8-sig') as resultf
 goodbye_text.draw()
 win.flip()
 core.wait(2)
+core.quit()
