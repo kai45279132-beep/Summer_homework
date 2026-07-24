@@ -23,7 +23,8 @@ if not DUMMY_MODE:
     from titta import Titta
     tracker = Titta.Connect(monitor = monitor1)
     tracker.init()
-    tracker.calibrate()
+    #這裡可以校正，但只有這樣的話不管校正結果如何都會往下跑，所以我覺得另外寫一個校正用的程式會更好
+    #tracker.calibrate()
 else:
     tracker = None
 
@@ -52,7 +53,7 @@ key_list = ['f', 'j']
 probability_options = [0.0, 0.5, 0.8]
 #然後再隨機抽一個出來
 chosen_p = random.choice(probability_options)
-#接著依照抽出來的機率分布建立一個代表整組題目的機率分布列表，共10題(可以更改，size)
+#接著依照抽出來的機率分布建立一個代表整組題目的機率分布列表，共10題(正是實驗應該要更多，可以修改size)
 #例如，如果抽出0.5，設定10題，則最後可能會跑出[1,1,0,1,0,0,1,1,0,0]的機率分布表
 cue_validities_list = bernoulli.rvs(p = chosen_p, size = 10)
 #接著生成題目，並整理成一個完整的題庫
@@ -122,34 +123,33 @@ for trial in trial_list:
     core.wait(random_fixtime)
 
     #呈現cue
+    #為了更精確的紀錄時間，設定callOnFlip，讓畫面更新的同時設定時間標記，時間的紀錄上會更準確
+    if not DUMMY_MODE and tracker is not None:
+        win.callOnFlip(tracker.send_message, f"cue{trial['trial_num']}_appear_{trial['cue_side']}")
+
     box_left.draw(); box_right.draw(); fixation.draw()
     cue.pos = (-6.0, 0) if trial['cue_side'] == 'left' else (6.0, 0)
     cue.draw()
     win.flip()
-    #呈現cue的同時打上一個cue出現的時間標記
-    if not DUMMY_MODE and tracker is not None:
-        tracker.send_message(f"cue{trial['trial_num']}_appear_{trial['cue_side']}")
     core.wait(0.1)
 
     #cue消失，回到注視點
+    if not DUMMY_MODE and tracker is not None:
+        win.callOnFlip(tracker.send_message, f"cue{trial['trial_num']}_disappear")
     box_left.draw(); box_right.draw(); fixation.draw()
     win.flip()
-    #cue消失時也打上一個cue消失的標記
-    if not DUMMY_MODE and tracker is not None:
-        tracker.send_message(f"cue{trial['trial_num']}_disappear")
     core.wait(random_fixtime)
 
     #呈現target，等待受試者按下按鍵並記錄結果
+    if not DUMMY_MODE and tracker is not None:
+        win.callOnFlip(tracker.send_message, f"target{trial['trial_num']}_appear_{trial['target_side']}")
+    win.callOnFlip(rt_clock.reset)#給時間重製也設callOnFlip
+
     box_left.draw(); box_right.draw(); fixation.draw()
     target.pos = (-6.0, 0) if trial['target_side'] == 'left' else (6.0, 0)
     target.draw()
-
-    event.clearEvents()
-    rt_clock.reset()
+    event.clearEvents()#清掉前面的按鍵反應(受試者可能誤觸之類的)，確保不會影響後續結果
     win.flip()
-    #打上target出現的標記
-    if not DUMMY_MODE and tracker is not None:
-        tracker.send_message(f"target{trial['trial_num']}_appear_{trial['target_side']}")
 
     response = event.waitKeys(maxWait = 10, keyList = key_list, timeStamped = rt_clock)
 
